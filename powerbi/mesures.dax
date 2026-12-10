@@ -1,0 +1,404 @@
+// Prérequis : une table '_Mesures' (Accueil > Entrer des données > nom : _Mesures).
+// Vue de requête DAX : coller, exécuter, puis « Mettre à jour le modèle avec les modifications ».
+// Les formats et dossiers d'affichage sont à définir ensuite (ou utiliser mesures.tmdl).
+
+DEFINE
+	// 1. Snapshot | format : dd/mm/yyyy
+	MEASURE '_Mesures'[Date Snapshot] =
+		MAX ( DIM_SNAPSHOT[snapshot_date] )
+
+	// 1. Snapshot | format : dd/mm/yyyy
+	MEASURE '_Mesures'[Date Snapshot Précédent] =
+		VAR d = [Date Snapshot]
+		RETURN
+		    CALCULATE ( MAX ( DIM_SNAPSHOT[snapshot_date] ), REMOVEFILTERS ( DIM_SNAPSHOT ), DIM_SNAPSHOT[snapshot_date] < d )
+
+	// 1. Snapshot | format : dd/mm/yyyy
+	MEASURE '_Mesures'[Date Premier Snapshot] =
+		CALCULATE ( MIN ( DIM_SNAPSHOT[snapshot_date] ), REMOVEFILTERS ( DIM_SNAPSHOT ) )
+
+	// 1. Snapshot
+	MEASURE '_Mesures'[Titre Situation] =
+		"Situation au " & FORMAT ( [Date Snapshot], "dd/mm/yyyy" )
+
+	// 1. Snapshot | format : 0
+	MEASURE '_Mesures'[Filtre Détail Snapshot Courant] =
+		INT ( MAX ( DQ_DETAIL[snapshot_date] ) = [Date Snapshot] )
+
+	// 1. Snapshot | format : 0
+	MEASURE '_Mesures'[Filtre Alerte Snapshot Courant] =
+		INT ( MAX ( DQ_ALERT[snapshot_date] ) = [Date Snapshot] )
+
+	// 2. Volumes | format : #,0
+	MEASURE '_Mesures'[Nb Contrôles] =
+		VAR d = [Date Snapshot]
+		RETURN
+		    CALCULATE ( SUM ( DQ_SNAPSHOT[nb_controles] ), DIM_SNAPSHOT[snapshot_date] = d )
+
+	// 2. Volumes | format : #,0
+	MEASURE '_Mesures'[Nb Anomalies] =
+		VAR d = [Date Snapshot]
+		RETURN
+		    CALCULATE ( SUM ( DQ_SNAPSHOT[nb_anomalies] ), DIM_SNAPSHOT[snapshot_date] = d )
+
+	// 2. Volumes | format : #,0
+	MEASURE '_Mesures'[Nb Conformes] =
+		[Nb Contrôles] - [Nb Anomalies]
+
+	// 2. Volumes | format : #,0
+	MEASURE '_Mesures'[Nb Anomalies Critiques] =
+		CALCULATE ( [Nb Anomalies], DQ_RULE[gravite] = "CRITIQUE" ) + 0
+
+	// 2. Volumes | format : 0
+	MEASURE '_Mesures'[Nb Règles Contrôlées] =
+		VAR d = [Date Snapshot]
+		RETURN
+		    CALCULATE ( DISTINCTCOUNT ( DQ_SNAPSHOT[rule_id] ), DIM_SNAPSHOT[snapshot_date] = d )
+
+	// 2. Volumes | format : 0
+	MEASURE '_Mesures'[Nb Règles Sous Seuil] =
+		COUNTROWS (
+		    FILTER (
+		        VALUES ( DQ_RULE[rule_id] ),
+		        [Nb Contrôles] > 0 && [Taux Conformité] < CALCULATE ( MAX ( DQ_RULE[seuil] ) )
+		    )
+		) + 0
+
+	// 2. Volumes | format : #,0
+	MEASURE '_Mesures'[Nb Anomalies (détail)] =
+		VAR d = [Date Snapshot]
+		RETURN
+		    CALCULATE ( COUNTROWS ( DQ_DETAIL ), DIM_SNAPSHOT[snapshot_date] = d )
+
+	// 3. Scores | format : 0.00%
+	MEASURE '_Mesures'[Taux Conformité] =
+		DIVIDE ( [Nb Conformes], [Nb Contrôles] )
+
+	// 3. Scores | format : 0.00%
+	MEASURE '_Mesures'[Taux Anomalies] =
+		DIVIDE ( [Nb Anomalies], [Nb Contrôles] )
+
+	// 3. Scores | format : 0.00%
+	MEASURE '_Mesures'[Score DQ] =
+		VAR d = [Date Snapshot]
+		RETURN
+		    CALCULATE (
+		        DIVIDE (
+		            SUMX ( DQ_SNAPSHOT, RELATED ( DQ_RULE[poids] ) * ( DQ_SNAPSHOT[nb_controles] - DQ_SNAPSHOT[nb_anomalies] ) ),
+		            SUMX ( DQ_SNAPSHOT, RELATED ( DQ_RULE[poids] ) * DQ_SNAPSHOT[nb_controles] )
+		        ),
+		        DIM_SNAPSHOT[snapshot_date] = d
+		    )
+
+	// 3. Scores | format : 0.00%
+	MEASURE '_Mesures'[Score Complétude] =
+		CALCULATE ( [Score DQ], DQ_RULE[dimension] = "Complétude" )
+
+	// 3. Scores | format : 0.00%
+	MEASURE '_Mesures'[Score Validité] =
+		CALCULATE ( [Score DQ], DQ_RULE[dimension] = "Validité" )
+
+	// 3. Scores | format : 0.00%
+	MEASURE '_Mesures'[Score Unicité] =
+		CALCULATE ( [Score DQ], DQ_RULE[dimension] = "Unicité" )
+
+	// 3. Scores | format : 0.00%
+	MEASURE '_Mesures'[Score Cohérence] =
+		CALCULATE ( [Score DQ], DQ_RULE[dimension] = "Cohérence" )
+
+	// 3. Scores | format : 0.00%
+	MEASURE '_Mesures'[Score Conformité] =
+		CALCULATE ( [Score DQ], DQ_RULE[dimension] = "Conformité" )
+
+	// 3. Scores | format : 0.00%
+	MEASURE '_Mesures'[Score Identité] =
+		CALCULATE ( [Score DQ], DQ_RULE[domaine] = "Identité" )
+
+	// 3. Scores | format : 0.00%
+	MEASURE '_Mesures'[Score Réglementaire] =
+		CALCULATE ( [Score DQ], DQ_RULE[domaine] = "Réglementaire" )
+
+	// 3. Scores | format : 0.00%
+	MEASURE '_Mesures'[Score Contacts] =
+		CALCULATE ( [Score DQ], DQ_RULE[domaine] = "Contacts" )
+
+	// 3. Scores | format : 0.0%
+	MEASURE '_Mesures'[Objectif Score] =
+		0.985
+
+	// 3. Scores | format : +0.00;-0.00;0.00
+	MEASURE '_Mesures'[Écart Objectif (pts)] =
+		( [Score DQ] - [Objectif Score] ) * 100
+
+	// 3. Scores | format : 0%
+	MEASURE '_Mesures'[Seuil Règle] =
+		IF ( HASONEVALUE ( DQ_RULE[rule_id] ), MAX ( DQ_RULE[seuil] ) )
+
+	// 3. Scores | format : +0.00;-0.00;0.00
+	MEASURE '_Mesures'[Écart Seuil Règle (pts)] =
+		IF ( HASONEVALUE ( DQ_RULE[rule_id] ), ( [Taux Conformité] - [Seuil Règle] ) * 100 )
+
+	// 4. Évolution | format : 0.00%
+	MEASURE '_Mesures'[Score DQ Précédent] =
+		VAR p = [Date Snapshot Précédent]
+		RETURN
+		    IF ( NOT ISBLANK ( p ), CALCULATE ( [Score DQ], REMOVEFILTERS ( DIM_SNAPSHOT ), DIM_SNAPSHOT[snapshot_date] = p ) )
+
+	// 4. Évolution | format : +0.00;-0.00;0.00
+	MEASURE '_Mesures'[Évolution Score (pts)] =
+		IF ( NOT ISBLANK ( [Score DQ Précédent] ), ( [Score DQ] - [Score DQ Précédent] ) * 100 )
+
+	// 4. Évolution | format : 0.00%
+	MEASURE '_Mesures'[Score DQ Initial] =
+		VAR p0 = [Date Premier Snapshot]
+		RETURN
+		    CALCULATE ( [Score DQ], REMOVEFILTERS ( DIM_SNAPSHOT ), DIM_SNAPSHOT[snapshot_date] = p0 )
+
+	// 4. Évolution | format : +0.00;-0.00;0.00
+	MEASURE '_Mesures'[Progression Depuis Origine (pts)] =
+		( [Score DQ] - [Score DQ Initial] ) * 100
+
+	// 4. Évolution | format : 0.00%
+	MEASURE '_Mesures'[Taux Conformité Précédent] =
+		VAR p = [Date Snapshot Précédent]
+		RETURN
+		    IF ( NOT ISBLANK ( p ), CALCULATE ( [Taux Conformité], REMOVEFILTERS ( DIM_SNAPSHOT ), DIM_SNAPSHOT[snapshot_date] = p ) )
+
+	// 4. Évolution | format : +0.00;-0.00;0.00
+	MEASURE '_Mesures'[Évolution Taux (pts)] =
+		IF ( NOT ISBLANK ( [Taux Conformité Précédent] ), ( [Taux Conformité] - [Taux Conformité Précédent] ) * 100 )
+
+	// 4. Évolution | format : #,0
+	MEASURE '_Mesures'[Nb Anomalies Précédent] =
+		VAR p = [Date Snapshot Précédent]
+		RETURN
+		    IF ( NOT ISBLANK ( p ), CALCULATE ( [Nb Anomalies], REMOVEFILTERS ( DIM_SNAPSHOT ), DIM_SNAPSHOT[snapshot_date] = p ) )
+
+	// 4. Évolution | format : +#,0;-#,0;0
+	MEASURE '_Mesures'[Évolution Anomalies] =
+		IF ( NOT ISBLANK ( [Nb Anomalies Précédent] ), [Nb Anomalies] - [Nb Anomalies Précédent] )
+
+	// 4. Évolution | format : +0.0%;-0.0%;0.0%
+	MEASURE '_Mesures'[Évolution Anomalies %] =
+		DIVIDE ( [Évolution Anomalies], [Nb Anomalies Précédent] )
+
+	// 4. Évolution
+	MEASURE '_Mesures'[Libellé Évolution Score] =
+		VAR e = [Évolution Score (pts)]
+		RETURN
+		    IF (
+		        ISBLANK ( e ),
+		        "Premier snapshot",
+		        FORMAT ( e, "+0.00;-0.00;0.00" ) & " pts vs " & FORMAT ( [Date Snapshot Précédent], "mmm yyyy" )
+		    )
+
+	// 5. Clients | format : #,0
+	MEASURE '_Mesures'[Nb Clients] =
+		VAR d = [Date Snapshot]
+		RETURN
+		    CALCULATE ( SUM ( DQ_SNAPSHOT_CLIENT[nb_clients] ), DIM_SNAPSHOT[snapshot_date] = d )
+
+	// 5. Clients | format : #,0
+	MEASURE '_Mesures'[Nb Clients avec Anomalie] =
+		VAR d = [Date Snapshot]
+		RETURN
+		    CALCULATE ( SUM ( DQ_SNAPSHOT_CLIENT[nb_clients_ko] ), DIM_SNAPSHOT[snapshot_date] = d )
+
+	// 5. Clients | format : #,0
+	MEASURE '_Mesures'[Nb Clients Anomalie Critique] =
+		VAR d = [Date Snapshot]
+		RETURN
+		    CALCULATE ( SUM ( DQ_SNAPSHOT_CLIENT[nb_clients_ko_critique] ), DIM_SNAPSHOT[snapshot_date] = d )
+
+	// 5. Clients | format : 0.0%
+	MEASURE '_Mesures'[% Clients Conformes] =
+		1 - DIVIDE ( [Nb Clients avec Anomalie], [Nb Clients] )
+
+	// 5. Clients | format : 0.00%
+	MEASURE '_Mesures'[% Clients Anomalie Critique] =
+		DIVIDE ( [Nb Clients Anomalie Critique], [Nb Clients] )
+
+	// 5. Clients | format : 0.00
+	MEASURE '_Mesures'[Anomalies par Client Concerné] =
+		VAR d = [Date Snapshot]
+		RETURN
+		    DIVIDE ( CALCULATE ( SUM ( DQ_SNAPSHOT_CLIENT[nb_anomalies] ), DIM_SNAPSHOT[snapshot_date] = d ), [Nb Clients avec Anomalie] )
+
+	// 6. Cycle de vie | format : #,0
+	MEASURE '_Mesures'[Anomalies Ouvertes] =
+		VAR d = [Date Snapshot]
+		RETURN
+		    COUNTROWS (
+		        FILTER (
+		            DQ_ANOMALY,
+		            DQ_ANOMALY[date_premiere_detection] <= d
+		                && ( ISBLANK ( DQ_ANOMALY[date_correction] ) || DQ_ANOMALY[date_correction] > d )
+		        )
+		    ) + 0
+
+	// 6. Cycle de vie | format : #,0
+	MEASURE '_Mesures'[Anomalies Corrigées (cumul)] =
+		VAR d = [Date Snapshot]
+		RETURN
+		    COUNTROWS (
+		        FILTER ( DQ_ANOMALY, NOT ISBLANK ( DQ_ANOMALY[date_correction] ) && DQ_ANOMALY[date_correction] <= d )
+		    ) + 0
+
+	// 6. Cycle de vie | format : #,0
+	MEASURE '_Mesures'[Anomalies Corrigées (période)] =
+		VAR d = [Date Snapshot]
+		VAR p = [Date Snapshot Précédent]
+		RETURN
+		    COUNTROWS (
+		        FILTER (
+		            DQ_ANOMALY,
+		            NOT ISBLANK ( DQ_ANOMALY[date_correction] )
+		                && DQ_ANOMALY[date_correction] > p
+		                && DQ_ANOMALY[date_correction] <= d
+		        )
+		    ) + 0
+
+	// 6. Cycle de vie | format : #,0
+	MEASURE '_Mesures'[Nouvelles Anomalies (période)] =
+		VAR d = [Date Snapshot]
+		VAR p = [Date Snapshot Précédent]
+		RETURN
+		    COUNTROWS (
+		        FILTER ( DQ_ANOMALY, DQ_ANOMALY[date_premiere_detection] > p && DQ_ANOMALY[date_premiere_detection] <= d )
+		    ) + 0
+
+	// 6. Cycle de vie | format : 0.0%
+	MEASURE '_Mesures'[Taux de Correction] =
+		DIVIDE ( [Anomalies Corrigées (cumul)], [Anomalies Corrigées (cumul)] + [Anomalies Ouvertes] )
+
+	// 6. Cycle de vie | format : 0
+	MEASURE '_Mesures'[Délai Moyen de Correction (j)] =
+		VAR d = [Date Snapshot]
+		RETURN
+		    AVERAGEX (
+		        FILTER ( DQ_ANOMALY, NOT ISBLANK ( DQ_ANOMALY[date_correction] ) && DQ_ANOMALY[date_correction] <= d ),
+		        DATEDIFF ( DQ_ANOMALY[date_premiere_detection], DQ_ANOMALY[date_correction], DAY )
+		    )
+
+	// 6. Cycle de vie | format : 0
+	MEASURE '_Mesures'[Âge Moyen Anomalies Ouvertes (j)] =
+		VAR d = [Date Snapshot]
+		RETURN
+		    AVERAGEX (
+		        FILTER (
+		            DQ_ANOMALY,
+		            DQ_ANOMALY[date_premiere_detection] <= d
+		                && ( ISBLANK ( DQ_ANOMALY[date_correction] ) || DQ_ANOMALY[date_correction] > d )
+		        ),
+		        DATEDIFF ( DQ_ANOMALY[date_premiere_detection], d, DAY )
+		    )
+
+	// 6. Cycle de vie | format : #,0
+	MEASURE '_Mesures'[Anomalies Ouvertes +90 j] =
+		VAR d = [Date Snapshot]
+		RETURN
+		    COUNTROWS (
+		        FILTER (
+		            DQ_ANOMALY,
+		            ( ISBLANK ( DQ_ANOMALY[date_correction] ) || DQ_ANOMALY[date_correction] > d )
+		                && DQ_ANOMALY[date_premiere_detection] <= d - 90
+		        )
+		    ) + 0
+
+	// 7. Alertes et corrections | format : 0
+	MEASURE '_Mesures'[Nb Alertes] =
+		VAR d = [Date Snapshot]
+		RETURN
+		    CALCULATE ( COUNTROWS ( DQ_ALERT ), DIM_SNAPSHOT[snapshot_date] = d ) + 0
+
+	// 7. Alertes et corrections | format : 0
+	MEASURE '_Mesures'[Nb Alertes Critiques] =
+		CALCULATE ( [Nb Alertes], DQ_ALERT[niveau] = "CRITIQUE" )
+
+	// 7. Alertes et corrections | format : 0
+	MEASURE '_Mesures'[Nb Alertes Majeures] =
+		CALCULATE ( [Nb Alertes], DQ_ALERT[niveau] = "MAJEURE" )
+
+	// 7. Alertes et corrections | format : #,0
+	MEASURE '_Mesures'[Nb Corrections Proposées] =
+		COUNTROWS ( DQ_CORRECTION ) + 0
+
+	// 7. Alertes et corrections | format : #,0
+	MEASURE '_Mesures'[Nb Corrections Automatisables] =
+		CALCULATE ( COUNTROWS ( DQ_CORRECTION ), DQ_CORRECTION[auto_applicable] = TRUE () ) + 0
+
+	// 7. Alertes et corrections | format : 0.0%
+	MEASURE '_Mesures'[% Corrections Automatisables] =
+		DIVIDE ( [Nb Corrections Automatisables], [Nb Corrections Proposées] )
+
+	// 7. Alertes et corrections | format : #,0
+	MEASURE '_Mesures'[Nb Doublons à Fusionner] =
+		CALCULATE ( COUNTROWS ( DQ_CORRECTION ), DQ_CORRECTION[type_correction] = "FUSION_DOUBLON" ) + 0
+
+	// 8. Agences | format : 0%
+	MEASURE '_Mesures'[Seuil Agence] =
+		0.97
+
+	// 8. Agences | format : 0
+	MEASURE '_Mesures'[Rang Agence] =
+		IF (
+		    HASONEVALUE ( REF_AGENCE[agence_code] ),
+		    RANKX ( ALLSELECTED ( REF_AGENCE ), [Score DQ], , DESC, DENSE )
+		)
+
+	// 8. Agences | format : 0
+	MEASURE '_Mesures'[Nb Agences Sous Seuil] =
+		COUNTROWS ( FILTER ( VALUES ( REF_AGENCE[agence_code] ), [Score DQ] < [Seuil Agence] ) ) + 0
+
+	// 8. Agences
+	MEASURE '_Mesures'[Agence Meilleur Score] =
+		VAR t = FILTER ( ADDCOLUMNS ( VALUES ( REF_AGENCE[agence_nom] ), "@s", [Score DQ] ), NOT ISBLANK ( [@s] ) )
+		RETURN
+		    MAXX ( TOPN ( 1, t, [@s], DESC ), REF_AGENCE[agence_nom] )
+
+	// 8. Agences
+	MEASURE '_Mesures'[Agence Score le Plus Faible] =
+		VAR t = FILTER ( ADDCOLUMNS ( VALUES ( REF_AGENCE[agence_nom] ), "@s", [Score DQ] ), NOT ISBLANK ( [@s] ) )
+		RETURN
+		    MAXX ( TOPN ( 1, t, [@s], ASC ), REF_AGENCE[agence_nom] )
+
+	// 9. Mise en forme
+	MEASURE '_Mesures'[Couleur Score] =
+		VAR s = [Score DQ]
+		RETURN
+		    SWITCH ( TRUE (), ISBLANK ( s ), BLANK (), s >= [Objectif Score], "#1E8E5A", s >= [Seuil Agence], "#E0A100", "#C0392B" )
+
+	// 9. Mise en forme
+	MEASURE '_Mesures'[Couleur Taux Règle] =
+		VAR t = [Taux Conformité]
+		VAR s = [Seuil Règle]
+		RETURN
+		    SWITCH ( TRUE (), ISBLANK ( t ) || ISBLANK ( s ), BLANK (), t >= s, "#1E8E5A", t >= s - 0.02, "#E0A100", "#C0392B" )
+
+	// 9. Mise en forme
+	MEASURE '_Mesures'[Couleur Évolution] =
+		VAR e = [Évolution Score (pts)]
+		RETURN
+		    SWITCH ( TRUE (), ISBLANK ( e ), BLANK (), e >= 0, "#1E8E5A", "#C0392B" )
+
+	// 9. Mise en forme
+	MEASURE '_Mesures'[Couleur Niveau Alerte] =
+		SWITCH (
+		    SELECTEDVALUE ( DQ_ALERT[niveau] ),
+		    "CRITIQUE", "#C0392B",
+		    "MAJEURE", "#E67E22",
+		    "MINEURE", "#E0A100"
+		)
+
+	// 9. Mise en forme
+	MEASURE '_Mesures'[Statut Règle] =
+		IF ( HASONEVALUE ( DQ_RULE[rule_id] ), IF ( [Taux Conformité] >= [Seuil Règle], "✔ Conforme", "✖ Sous seuil" ) )
+
+EVALUATE
+	ROW (
+		"Date", [Date Snapshot],
+		"Score DQ", [Score DQ],
+		"Anomalies", [Nb Anomalies],
+		"Clients", [Nb Clients],
+		"Alertes", [Nb Alertes]
+	)

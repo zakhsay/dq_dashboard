@@ -1,0 +1,255 @@
+{
+  "premier_snapshot": "2025-12-31",
+  "dernier_snapshot": "2026-12-10",
+  "nb_snapshots": 13,
+  "nb_clients": 20168,
+  "nb_clients_ko": 5316,
+  "nb_clients_ko_critique": 503,
+  "nb_anomalies": 6505,
+  "nb_anomalies_initial": 11611,
+  "score_initial": 0.9790626600170346,
+  "score_final": 0.9885590994574681,
+  "date_objectif_atteint": "2026-07-31",
+  "dimensions": {
+    "Conformité": 0.9602,
+    "Complétude": 0.989,
+    "Cohérence": 0.99,
+    "Validité": 0.9915,
+    "Unicité": 0.9928
+  },
+  "regles_Identité": {
+    "nb": 9,
+    "sous_seuil": [],
+    "top_anomalies": [
+      {
+        "rule_id": "ID_DOUBLON_PROBABLE",
+        "nb_anomalies": 198,
+        "taux": 0.9887
+      },
+      {
+        "rule_id": "ID_SEXE_CIVILITE",
+        "nb_anomalies": 144,
+        "taux": 0.9919
+      },
+      {
+        "rule_id": "ID_DOUBLON_PIECE",
+        "nb_anomalies": 138,
+        "taux": 0.9931
+      }
+    ]
+  },
+  "regles_Réglementaire": {
+    "nb": 16,
+    "sous_seuil": [
+      "KYC_MF_FORMAT",
+      "KYC_RES_DOC",
+      "KYC_PEP_RISQUE",
+      "KYC_PIECE_EXPIREE",
+      "KYC_FATCA_INDICE_US"
+    ],
+    "top_anomalies": [
+      {
+        "rule_id": "KYC_PROFESSION_VIDE",
+        "nb_anomalies": 633,
+        "taux": 0.9643
+      },
+      {
+        "rule_id": "KYC_REVUE_ECHUE",
+        "nb_anomalies": 602,
+        "taux": 0.9702
+      },
+      {
+        "rule_id": "KYC_FATCA_VIDE",
+        "nb_anomalies": 443,
+        "taux": 0.978
+      }
+    ]
+  },
+  "regles_Contacts": {
+    "nb": 10,
+    "sous_seuil": [],
+    "top_anomalies": [
+      {
+        "rule_id": "CTC_EMAIL_VIDE",
+        "nb_anomalies": 1218,
+        "taux": 0.9396
+      },
+      {
+        "rule_id": "CTC_TEL_VIDE",
+        "nb_anomalies": 336,
+        "taux": 0.9833
+      },
+      {
+        "rule_id": "CTC_TEL_FORMAT",
+        "nb_anomalies": 289,
+        "taux": 0.9854
+      }
+    ]
+  },
+  "corrections": {
+    "total": 12554,
+    "automatisables": 12114,
+    "par_type": {
+      "DEDUCTION_RESIDENCE": 128,
+      "DEDUCTION_CIVILITE": 144,
+      "FUSION_DOUBLON": 168,
+      "NORMALISATION_EMAIL": 1191,
+      "NORMALISATION_NOM": 1206,
+      "NORMALISATION_TEL": 9717
+    }
+  },
+  "segments": {
+    "Particulier": {
+      "libelle_type": "Personne physique",
+      "score": 0.9885,
+      "pct_conformes": 0.7299,
+      "nb_clients": 13353
+    },
+    "Premium": {
+      "libelle_type": "Personne physique",
+      "score": 0.9891,
+      "pct_conformes": 0.7389,
+      "nb_clients": 1785
+    },
+    "Professionnel": {
+      "libelle_type": "Personne physique",
+      "score": 0.9878,
+      "pct_conformes": 0.7165,
+      "nb_clients": 2610
+    },
+    "PME": {
+      "libelle_type": "Personne morale",
+      "score": 0.9895,
+      "pct_conformes": 0.7947,
+      "nb_clients": 1929
+    },
+    "Grande Entreprise": {
+      "libelle_type": "Personne morale",
+      "score": 0.9881,
+      "pct_conformes": 0.78,
+      "nb_clients": 491
+    }
+  },
+  "evolution": {
+    "stock_initial": 11611,
+    "stock_final": 6505,
+    "nouvelles_total": 1537,
+    "corrigees_total": 6643,
+    "delai_moyen_correction_j": 179.0,
+    "taux_correction": 0.5052
+  },
+  "agences": {
+    "kairouan": {
+      "initial": 0.961071995441781,
+      "mars_2026": 0.9597224437709364,
+      "juin_2026": 0.9934932899552664,
+      "final": 0.9918157806629218
+    },
+    "gafsa": {
+      "initial": 0.95902516672613,
+      "final": 0.9598702360273833,
+      "min": 0.958919842944523
+    },
+    "reseau_final": 0.9885590994574681,
+    "classement": [
+      {
+        "agence_nom": "Les Berges du Lac",
+        "score": 0.9937
+      },
+      {
+        "agence_nom": "Tunis Centre",
+        "score": 0.9929
+      },
+      {
+        "agence_nom": "Kairouan",
+        "score": 0.9918
+      },
+      {
+        "agence_nom": "La Marsa",
+        "score": 0.9912
+      },
+      {
+        "agence_nom": "Ariana Ville",
+        "score": 0.9906
+      },
+      {
+        "agence_nom": "Monastir",
+        "score": 0.9906
+      },
+      {
+        "agence_nom": "Sousse Centre",
+        "score": 0.9905
+      },
+      {
+        "agence_nom": "Ben Arous",
+        "score": 0.9892
+      },
+      {
+        "agence_nom": "Nabeul",
+        "score": 0.9874
+      },
+      {
+        "agence_nom": "Sfax Centre",
+        "score": 0.987
+      },
+      {
+        "agence_nom": "Djerba Houmt Souk",
+        "score": 0.9862
+      },
+      {
+        "agence_nom": "Bizerte",
+        "score": 0.9857
+      },
+      {
+        "agence_nom": "Gabès",
+        "score": 0.9829
+      },
+      {
+        "agence_nom": "Sakiet Ezzit",
+        "score": 0.9814
+      },
+      {
+        "agence_nom": "Gafsa",
+        "score": 0.9599
+      }
+    ]
+  },
+  "alertes": {
+    "dernier": {
+      "CRITIQUE": 6,
+      "MAJEURE": 4
+    },
+    "par_type_dernier": {
+      "SEUIL_REGLE": 5,
+      "ANCIENNETE": 4,
+      "SEUIL_AGENCE": 1
+    },
+    "messages_dernier": [
+      "PEP sans risque élevé : conformité 94.06% < seuil 98% (gravité Critique).",
+      "Pièce d'identité expirée : conformité 90.64% < seuil 98% (gravité Critique).",
+      "Doublon sur pièce d'identité : 82 anomalie(s) ouverte(s) depuis plus de 90 jours.",
+      "PEP sans risque élevé : 12 anomalie(s) ouverte(s) depuis plus de 90 jours.",
+      "Pièce d'identité expirée : 143 anomalie(s) ouverte(s) depuis plus de 90 jours.",
+      "Pièce d'identité non renseignée : 132 anomalie(s) ouverte(s) depuis plus de 90 jours.",
+      "Indice US non documenté : conformité 50.53% < seuil 97% (gravité Haute).",
+      "Format matricule fiscal invalide : conformité 96.88% < seuil 97% (gravité Haute).",
+      "Étranger résident sans carte de séjour : conformité 94.73% < seuil 97% (gravité Haute).",
+      "Agence AG014 : score DQ 95.99% < seuil 97%."
+    ],
+    "par_snapshot": [
+      13,
+      12,
+      12,
+      12,
+      15,
+      14,
+      13,
+      11,
+      11,
+      11,
+      11,
+      11,
+      10
+    ]
+  }
+}

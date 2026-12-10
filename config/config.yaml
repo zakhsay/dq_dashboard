@@ -1,0 +1,48 @@
+# Configuration du moteur Data Quality
+database:
+  backend: mssql                 # mssql | sqlite
+  mssql:
+    server: "(localdb)\\MSSQLLocalDB"
+    database: DQ_BANK
+    driver: "ODBC Driver 17 for SQL Server"
+  sqlite:
+    path: data/dq_bank.db
+
+# Paramètres des contrôles
+controles:
+  age_max: 120
+  revue_kyc_mois:                # périodicité maximale de revue KYC selon le niveau de risque
+    FAIBLE: 36
+    MOYEN: 24
+    ELEVE: 12
+  doublon_seuil_similarite: 90   # score de similarité (0-100) nom+prénom à date de naissance égale
+  tel_partage_max_clients: 3     # au-delà, un même numéro partagé est suspect
+  domaines_email_jetables:
+    - yopmail.com
+    - mailinator.com
+    - tempmail.com
+    - guerrillamail.com
+    - 10minutemail.com
+    - trashmail.com
+
+# Poids de chaque niveau de gravité dans le score DQ pondéré
+poids_gravite:
+  CRITIQUE: 5
+  HAUTE: 3
+  MOYENNE: 2
+  BASSE: 1
+
+# Seuils de déclenchement des alertes
+alertes:
+  seuil_regle:                   # taux de conformité minimal d'une règle selon sa gravité
+    CRITIQUE: 0.98
+    HAUTE: 0.97
+    MOYENNE: 0.95
+    BASSE: 0.90
+  seuil_agence: 0.97             # score DQ pondéré minimal d'une agence
+  seuil_global: 0.985            # score DQ pondéré minimal de la banque (objectif)
+  degradation_pts: 0.005         # baisse du taux de conformité d'une règle vs snapshot précédent
+  anciennete_critique_jours: 90  # anomalie critique ouverte depuis plus de N jours
+
+export:
+  dossier: powerbi/data

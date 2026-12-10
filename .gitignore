@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Journaux d'exécution
+logs/
+
+# Base SQLite locale (backend sqlite)
+data/
+
+# Export CSV pour Power BI : régénéré par `python -m dq_engine export` (environ 20 Mo, change à chaque run)
+powerbi/data/
+
+# Fichiers temporaires Office
+~$*

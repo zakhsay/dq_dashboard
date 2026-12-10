@@ -1,0 +1,77 @@
+createOrReplace
+
+	relationship rel_DQ_SNAPSHOT_DIM_SNAPSHOT
+		fromColumn: DQ_SNAPSHOT.snapshot_date
+		toColumn: DIM_SNAPSHOT.snapshot_date
+
+	relationship rel_DQ_SNAPSHOT_CLIENT_DIM_SNAPSHOT
+		fromColumn: DQ_SNAPSHOT_CLIENT.snapshot_date
+		toColumn: DIM_SNAPSHOT.snapshot_date
+
+	relationship rel_DQ_DETAIL_DIM_SNAPSHOT
+		fromColumn: DQ_DETAIL.snapshot_date
+		toColumn: DIM_SNAPSHOT.snapshot_date
+
+	relationship rel_DQ_ALERT_DIM_SNAPSHOT
+		fromColumn: DQ_ALERT.snapshot_date
+		toColumn: DIM_SNAPSHOT.snapshot_date
+
+	relationship rel_DQ_SNAPSHOT_DQ_RULE
+		fromColumn: DQ_SNAPSHOT.rule_id
+		toColumn: DQ_RULE.rule_id
+
+	relationship rel_DQ_DETAIL_DQ_RULE
+		fromColumn: DQ_DETAIL.rule_id
+		toColumn: DQ_RULE.rule_id
+
+	relationship rel_DQ_ANOMALY_DQ_RULE
+		fromColumn: DQ_ANOMALY.rule_id
+		toColumn: DQ_RULE.rule_id
+
+	relationship rel_DQ_ALERT_DQ_RULE
+		fromColumn: DQ_ALERT.rule_id
+		toColumn: DQ_RULE.rule_id
+
+	relationship rel_DQ_CORRECTION_DQ_RULE
+		fromColumn: DQ_CORRECTION.rule_id
+		toColumn: DQ_RULE.rule_id
+
+	relationship rel_DQ_SNAPSHOT_REF_AGENCE
+		fromColumn: DQ_SNAPSHOT.agence_code
+		toColumn: REF_AGENCE.agence_code
+
+	relationship rel_DQ_SNAPSHOT_CLIENT_REF_AGENCE
+		fromColumn: DQ_SNAPSHOT_CLIENT.agence_code
+		toColumn: REF_AGENCE.agence_code
+
+	relationship rel_DQ_DETAIL_REF_AGENCE
+		fromColumn: DQ_DETAIL.agence_code
+		toColumn: REF_AGENCE.agence_code
+
+	relationship rel_DQ_ANOMALY_REF_AGENCE
+		fromColumn: DQ_ANOMALY.agence_code
+		toColumn: REF_AGENCE.agence_code
+
+	relationship rel_DQ_ALERT_REF_AGENCE
+		fromColumn: DQ_ALERT.agence_code
+		toColumn: REF_AGENCE.agence_code
+
+	relationship rel_DQ_CORRECTION_REF_AGENCE
+		fromColumn: DQ_CORRECTION.agence_code
+		toColumn: REF_AGENCE.agence_code
+
+	relationship rel_DQ_SNAPSHOT_DIM_SEGMENT
+		fromColumn: DQ_SNAPSHOT.segment
+		toColumn: DIM_SEGMENT.segment
+
+	relationship rel_DQ_SNAPSHOT_CLIENT_DIM_SEGMENT
+		fromColumn: DQ_SNAPSHOT_CLIENT.segment
+		toColumn: DIM_SEGMENT.segment
+
+	relationship rel_DQ_DETAIL_DIM_SEGMENT
+		fromColumn: DQ_DETAIL.segment
+		toColumn: DIM_SEGMENT.segment
+
+	relationship rel_DQ_ANOMALY_DIM_SEGMENT
+		fromColumn: DQ_ANOMALY.segment
+		toColumn: DIM_SEGMENT.segment

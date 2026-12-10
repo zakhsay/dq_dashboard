@@ -1,0 +1,458 @@
+createOrReplace
+
+	table _Mesures
+
+		measure 'Date Snapshot' = MAX ( DIM_SNAPSHOT[snapshot_date] )
+			formatString: dd/mm/yyyy
+			displayFolder: 1. Snapshot
+
+		measure 'Date Snapshot Précédent' = ```
+				VAR d = [Date Snapshot]
+				RETURN
+				    CALCULATE ( MAX ( DIM_SNAPSHOT[snapshot_date] ), REMOVEFILTERS ( DIM_SNAPSHOT ), DIM_SNAPSHOT[snapshot_date] < d )
+				```
+			formatString: dd/mm/yyyy
+			displayFolder: 1. Snapshot
+
+		measure 'Date Premier Snapshot' = CALCULATE ( MIN ( DIM_SNAPSHOT[snapshot_date] ), REMOVEFILTERS ( DIM_SNAPSHOT ) )
+			formatString: dd/mm/yyyy
+			displayFolder: 1. Snapshot
+
+		measure 'Titre Situation' = "Situation au " & FORMAT ( [Date Snapshot], "dd/mm/yyyy" )
+			displayFolder: 1. Snapshot
+
+		measure 'Filtre Détail Snapshot Courant' = INT ( MAX ( DQ_DETAIL[snapshot_date] ) = [Date Snapshot] )
+			formatString: 0
+			displayFolder: 1. Snapshot
+
+		measure 'Filtre Alerte Snapshot Courant' = INT ( MAX ( DQ_ALERT[snapshot_date] ) = [Date Snapshot] )
+			formatString: 0
+			displayFolder: 1. Snapshot
+
+		measure 'Nb Contrôles' = ```
+				VAR d = [Date Snapshot]
+				RETURN
+				    CALCULATE ( SUM ( DQ_SNAPSHOT[nb_controles] ), DIM_SNAPSHOT[snapshot_date] = d )
+				```
+			formatString: #,0
+			displayFolder: 2. Volumes
+
+		measure 'Nb Anomalies' = ```
+				VAR d = [Date Snapshot]
+				RETURN
+				    CALCULATE ( SUM ( DQ_SNAPSHOT[nb_anomalies] ), DIM_SNAPSHOT[snapshot_date] = d )
+				```
+			formatString: #,0
+			displayFolder: 2. Volumes
+
+		measure 'Nb Conformes' = [Nb Contrôles] - [Nb Anomalies]
+			formatString: #,0
+			displayFolder: 2. Volumes
+
+		measure 'Nb Anomalies Critiques' = CALCULATE ( [Nb Anomalies], DQ_RULE[gravite] = "CRITIQUE" ) + 0
+			formatString: #,0
+			displayFolder: 2. Volumes
+
+		measure 'Nb Règles Contrôlées' = ```
+				VAR d = [Date Snapshot]
+				RETURN
+				    CALCULATE ( DISTINCTCOUNT ( DQ_SNAPSHOT[rule_id] ), DIM_SNAPSHOT[snapshot_date] = d )
+				```
+			formatString: 0
+			displayFolder: 2. Volumes
+
+		measure 'Nb Règles Sous Seuil' = ```
+				COUNTROWS (
+				    FILTER (
+				        VALUES ( DQ_RULE[rule_id] ),
+				        [Nb Contrôles] > 0 && [Taux Conformité] < CALCULATE ( MAX ( DQ_RULE[seuil] ) )
+				    )
+				) + 0
+				```
+			formatString: 0
+			displayFolder: 2. Volumes
+
+		measure 'Nb Anomalies (détail)' = ```
+				VAR d = [Date Snapshot]
+				RETURN
+				    CALCULATE ( COUNTROWS ( DQ_DETAIL ), DIM_SNAPSHOT[snapshot_date] = d )
+				```
+			formatString: #,0
+			displayFolder: 2. Volumes
+
+		measure 'Taux Conformité' = DIVIDE ( [Nb Conformes], [Nb Contrôles] )
+			formatString: 0.00%
+			displayFolder: 3. Scores
+
+		measure 'Taux Anomalies' = DIVIDE ( [Nb Anomalies], [Nb Contrôles] )
+			formatString: 0.00%
+			displayFolder: 3. Scores
+
+		measure 'Score DQ' = ```
+				VAR d = [Date Snapshot]
+				RETURN
+				    CALCULATE (
+				        DIVIDE (
+				            SUMX ( DQ_SNAPSHOT, RELATED ( DQ_RULE[poids] ) * ( DQ_SNAPSHOT[nb_controles] - DQ_SNAPSHOT[nb_anomalies] ) ),
+				            SUMX ( DQ_SNAPSHOT, RELATED ( DQ_RULE[poids] ) * DQ_SNAPSHOT[nb_controles] )
+				        ),
+				        DIM_SNAPSHOT[snapshot_date] = d
+				    )
+				```
+			formatString: 0.00%
+			displayFolder: 3. Scores
+
+		measure 'Score Complétude' = CALCULATE ( [Score DQ], DQ_RULE[dimension] = "Complétude" )
+			formatString: 0.00%
+			displayFolder: 3. Scores
+
+		measure 'Score Validité' = CALCULATE ( [Score DQ], DQ_RULE[dimension] = "Validité" )
+			formatString: 0.00%
+			displayFolder: 3. Scores
+
+		measure 'Score Unicité' = CALCULATE ( [Score DQ], DQ_RULE[dimension] = "Unicité" )
+			formatString: 0.00%
+			displayFolder: 3. Scores
+
+		measure 'Score Cohérence' = CALCULATE ( [Score DQ], DQ_RULE[dimension] = "Cohérence" )
+			formatString: 0.00%
+			displayFolder: 3. Scores
+
+		measure 'Score Conformité' = CALCULATE ( [Score DQ], DQ_RULE[dimension] = "Conformité" )
+			formatString: 0.00%
+			displayFolder: 3. Scores
+
+		measure 'Score Identité' = CALCULATE ( [Score DQ], DQ_RULE[domaine] = "Identité" )
+			formatString: 0.00%
+			displayFolder: 3. Scores
+
+		measure 'Score Réglementaire' = CALCULATE ( [Score DQ], DQ_RULE[domaine] = "Réglementaire" )
+			formatString: 0.00%
+			displayFolder: 3. Scores
+
+		measure 'Score Contacts' = CALCULATE ( [Score DQ], DQ_RULE[domaine] = "Contacts" )
+			formatString: 0.00%
+			displayFolder: 3. Scores
+
+		measure 'Objectif Score' = 0.985
+			formatString: 0.0%
+			displayFolder: 3. Scores
+
+		measure 'Écart Objectif (pts)' = ( [Score DQ] - [Objectif Score] ) * 100
+			formatString: +0.00;-0.00;0.00
+			displayFolder: 3. Scores
+
+		measure 'Seuil Règle' = IF ( HASONEVALUE ( DQ_RULE[rule_id] ), MAX ( DQ_RULE[seuil] ) )
+			formatString: 0%
+			displayFolder: 3. Scores
+
+		measure 'Écart Seuil Règle (pts)' = IF ( HASONEVALUE ( DQ_RULE[rule_id] ), ( [Taux Conformité] - [Seuil Règle] ) * 100 )
+			formatString: +0.00;-0.00;0.00
+			displayFolder: 3. Scores
+
+		measure 'Score DQ Précédent' = ```
+				VAR p = [Date Snapshot Précédent]
+				RETURN
+				    IF ( NOT ISBLANK ( p ), CALCULATE ( [Score DQ], REMOVEFILTERS ( DIM_SNAPSHOT ), DIM_SNAPSHOT[snapshot_date] = p ) )
+				```
+			formatString: 0.00%
+			displayFolder: 4. Évolution
+
+		measure 'Évolution Score (pts)' = IF ( NOT ISBLANK ( [Score DQ Précédent] ), ( [Score DQ] - [Score DQ Précédent] ) * 100 )
+			formatString: +0.00;-0.00;0.00
+			displayFolder: 4. Évolution
+
+		measure 'Score DQ Initial' = ```
+				VAR p0 = [Date Premier Snapshot]
+				RETURN
+				    CALCULATE ( [Score DQ], REMOVEFILTERS ( DIM_SNAPSHOT ), DIM_SNAPSHOT[snapshot_date] = p0 )
+				```
+			formatString: 0.00%
+			displayFolder: 4. Évolution
+
+		measure 'Progression Depuis Origine (pts)' = ( [Score DQ] - [Score DQ Initial] ) * 100
+			formatString: +0.00;-0.00;0.00
+			displayFolder: 4. Évolution
+
+		measure 'Taux Conformité Précédent' = ```
+				VAR p = [Date Snapshot Précédent]
+				RETURN
+				    IF ( NOT ISBLANK ( p ), CALCULATE ( [Taux Conformité], REMOVEFILTERS ( DIM_SNAPSHOT ), DIM_SNAPSHOT[snapshot_date] = p ) )
+				```
+			formatString: 0.00%
+			displayFolder: 4. Évolution
+
+		measure 'Évolution Taux (pts)' = IF ( NOT ISBLANK ( [Taux Conformité Précédent] ), ( [Taux Conformité] - [Taux Conformité Précédent] ) * 100 )
+			formatString: +0.00;-0.00;0.00
+			displayFolder: 4. Évolution
+
+		measure 'Nb Anomalies Précédent' = ```
+				VAR p = [Date Snapshot Précédent]
+				RETURN
+				    IF ( NOT ISBLANK ( p ), CALCULATE ( [Nb Anomalies], REMOVEFILTERS ( DIM_SNAPSHOT ), DIM_SNAPSHOT[snapshot_date] = p ) )
+				```
+			formatString: #,0
+			displayFolder: 4. Évolution
+
+		measure 'Évolution Anomalies' = IF ( NOT ISBLANK ( [Nb Anomalies Précédent] ), [Nb Anomalies] - [Nb Anomalies Précédent] )
+			formatString: +#,0;-#,0;0
+			displayFolder: 4. Évolution
+
+		measure 'Évolution Anomalies %' = DIVIDE ( [Évolution Anomalies], [Nb Anomalies Précédent] )
+			formatString: +0.0%;-0.0%;0.0%
+			displayFolder: 4. Évolution
+
+		measure 'Libellé Évolution Score' = ```
+				VAR e = [Évolution Score (pts)]
+				RETURN
+				    IF (
+				        ISBLANK ( e ),
+				        "Premier snapshot",
+				        FORMAT ( e, "+0.00;-0.00;0.00" ) & " pts vs " & FORMAT ( [Date Snapshot Précédent], "mmm yyyy" )
+				    )
+				```
+			displayFolder: 4. Évolution
+
+		measure 'Nb Clients' = ```
+				VAR d = [Date Snapshot]
+				RETURN
+				    CALCULATE ( SUM ( DQ_SNAPSHOT_CLIENT[nb_clients] ), DIM_SNAPSHOT[snapshot_date] = d )
+				```
+			formatString: #,0
+			displayFolder: 5. Clients
+
+		measure 'Nb Clients avec Anomalie' = ```
+				VAR d = [Date Snapshot]
+				RETURN
+				    CALCULATE ( SUM ( DQ_SNAPSHOT_CLIENT[nb_clients_ko] ), DIM_SNAPSHOT[snapshot_date] = d )
+				```
+			formatString: #,0
+			displayFolder: 5. Clients
+
+		measure 'Nb Clients Anomalie Critique' = ```
+				VAR d = [Date Snapshot]
+				RETURN
+				    CALCULATE ( SUM ( DQ_SNAPSHOT_CLIENT[nb_clients_ko_critique] ), DIM_SNAPSHOT[snapshot_date] = d )
+				```
+			formatString: #,0
+			displayFolder: 5. Clients
+
+		measure '% Clients Conformes' = 1 - DIVIDE ( [Nb Clients avec Anomalie], [Nb Clients] )
+			formatString: 0.0%
+			displayFolder: 5. Clients
+
+		measure '% Clients Anomalie Critique' = DIVIDE ( [Nb Clients Anomalie Critique], [Nb Clients] )
+			formatString: 0.00%
+			displayFolder: 5. Clients
+
+		measure 'Anomalies par Client Concerné' = ```
+				VAR d = [Date Snapshot]
+				RETURN
+				    DIVIDE ( CALCULATE ( SUM ( DQ_SNAPSHOT_CLIENT[nb_anomalies] ), DIM_SNAPSHOT[snapshot_date] = d ), [Nb Clients avec Anomalie] )
+				```
+			formatString: 0.00
+			displayFolder: 5. Clients
+
+		measure 'Anomalies Ouvertes' = ```
+				VAR d = [Date Snapshot]
+				RETURN
+				    COUNTROWS (
+				        FILTER (
+				            DQ_ANOMALY,
+				            DQ_ANOMALY[date_premiere_detection] <= d
+				                && ( ISBLANK ( DQ_ANOMALY[date_correction] ) || DQ_ANOMALY[date_correction] > d )
+				        )
+				    ) + 0
+				```
+			formatString: #,0
+			displayFolder: 6. Cycle de vie
+
+		measure 'Anomalies Corrigées (cumul)' = ```
+				VAR d = [Date Snapshot]
+				RETURN
+				    COUNTROWS (
+				        FILTER ( DQ_ANOMALY, NOT ISBLANK ( DQ_ANOMALY[date_correction] ) && DQ_ANOMALY[date_correction] <= d )
+				    ) + 0
+				```
+			formatString: #,0
+			displayFolder: 6. Cycle de vie
+
+		measure 'Anomalies Corrigées (période)' = ```
+				VAR d = [Date Snapshot]
+				VAR p = [Date Snapshot Précédent]
+				RETURN
+				    COUNTROWS (
+				        FILTER (
+				            DQ_ANOMALY,
+				            NOT ISBLANK ( DQ_ANOMALY[date_correction] )
+				                && DQ_ANOMALY[date_correction] > p
+				                && DQ_ANOMALY[date_correction] <= d
+				        )
+				    ) + 0
+				```
+			formatString: #,0
+			displayFolder: 6. Cycle de vie
+
+		measure 'Nouvelles Anomalies (période)' = ```
+				VAR d = [Date Snapshot]
+				VAR p = [Date Snapshot Précédent]
+				RETURN
+				    COUNTROWS (
+				        FILTER ( DQ_ANOMALY, DQ_ANOMALY[date_premiere_detection] > p && DQ_ANOMALY[date_premiere_detection] <= d )
+				    ) + 0
+				```
+			formatString: #,0
+			displayFolder: 6. Cycle de vie
+
+		measure 'Taux de Correction' = DIVIDE ( [Anomalies Corrigées (cumul)], [Anomalies Corrigées (cumul)] + [Anomalies Ouvertes] )
+			formatString: 0.0%
+			displayFolder: 6. Cycle de vie
+
+		measure 'Délai Moyen de Correction (j)' = ```
+				VAR d = [Date Snapshot]
+				RETURN
+				    AVERAGEX (
+				        FILTER ( DQ_ANOMALY, NOT ISBLANK ( DQ_ANOMALY[date_correction] ) && DQ_ANOMALY[date_correction] <= d ),
+				        DATEDIFF ( DQ_ANOMALY[date_premiere_detection], DQ_ANOMALY[date_correction], DAY )
+				    )
+				```
+			formatString: 0
+			displayFolder: 6. Cycle de vie
+
+		measure 'Âge Moyen Anomalies Ouvertes (j)' = ```
+				VAR d = [Date Snapshot]
+				RETURN
+				    AVERAGEX (
+				        FILTER (
+				            DQ_ANOMALY,
+				            DQ_ANOMALY[date_premiere_detection] <= d
+				                && ( ISBLANK ( DQ_ANOMALY[date_correction] ) || DQ_ANOMALY[date_correction] > d )
+				        ),
+				        DATEDIFF ( DQ_ANOMALY[date_premiere_detection], d, DAY )
+				    )
+				```
+			formatString: 0
+			displayFolder: 6. Cycle de vie
+
+		measure 'Anomalies Ouvertes +90 j' = ```
+				VAR d = [Date Snapshot]
+				RETURN
+				    COUNTROWS (
+				        FILTER (
+				            DQ_ANOMALY,
+				            ( ISBLANK ( DQ_ANOMALY[date_correction] ) || DQ_ANOMALY[date_correction] > d )
+				                && DQ_ANOMALY[date_premiere_detection] <= d - 90
+				        )
+				    ) + 0
+				```
+			formatString: #,0
+			displayFolder: 6. Cycle de vie
+
+		measure 'Nb Alertes' = ```
+				VAR d = [Date Snapshot]
+				RETURN
+				    CALCULATE ( COUNTROWS ( DQ_ALERT ), DIM_SNAPSHOT[snapshot_date] = d ) + 0
+				```
+			formatString: 0
+			displayFolder: 7. Alertes et corrections
+
+		measure 'Nb Alertes Critiques' = CALCULATE ( [Nb Alertes], DQ_ALERT[niveau] = "CRITIQUE" )
+			formatString: 0
+			displayFolder: 7. Alertes et corrections
+
+		measure 'Nb Alertes Majeures' = CALCULATE ( [Nb Alertes], DQ_ALERT[niveau] = "MAJEURE" )
+			formatString: 0
+			displayFolder: 7. Alertes et corrections
+
+		measure 'Nb Corrections Proposées' = COUNTROWS ( DQ_CORRECTION ) + 0
+			formatString: #,0
+			displayFolder: 7. Alertes et corrections
+
+		measure 'Nb Corrections Automatisables' = CALCULATE ( COUNTROWS ( DQ_CORRECTION ), DQ_CORRECTION[auto_applicable] = TRUE () ) + 0
+			formatString: #,0
+			displayFolder: 7. Alertes et corrections
+
+		measure '% Corrections Automatisables' = DIVIDE ( [Nb Corrections Automatisables], [Nb Corrections Proposées] )
+			formatString: 0.0%
+			displayFolder: 7. Alertes et corrections
+
+		measure 'Nb Doublons à Fusionner' = CALCULATE ( COUNTROWS ( DQ_CORRECTION ), DQ_CORRECTION[type_correction] = "FUSION_DOUBLON" ) + 0
+			formatString: #,0
+			displayFolder: 7. Alertes et corrections
+
+		measure 'Seuil Agence' = 0.97
+			formatString: 0%
+			displayFolder: 8. Agences
+
+		measure 'Rang Agence' = ```
+				IF (
+				    HASONEVALUE ( REF_AGENCE[agence_code] ),
+				    RANKX ( ALLSELECTED ( REF_AGENCE ), [Score DQ], , DESC, DENSE )
+				)
+				```
+			formatString: 0
+			displayFolder: 8. Agences
+
+		measure 'Nb Agences Sous Seuil' = COUNTROWS ( FILTER ( VALUES ( REF_AGENCE[agence_code] ), [Score DQ] < [Seuil Agence] ) ) + 0
+			formatString: 0
+			displayFolder: 8. Agences
+
+		measure 'Agence Meilleur Score' = ```
+				VAR t = FILTER ( ADDCOLUMNS ( VALUES ( REF_AGENCE[agence_nom] ), "@s", [Score DQ] ), NOT ISBLANK ( [@s] ) )
+				RETURN
+				    MAXX ( TOPN ( 1, t, [@s], DESC ), REF_AGENCE[agence_nom] )
+				```
+			displayFolder: 8. Agences
+
+		measure 'Agence Score le Plus Faible' = ```
+				VAR t = FILTER ( ADDCOLUMNS ( VALUES ( REF_AGENCE[agence_nom] ), "@s", [Score DQ] ), NOT ISBLANK ( [@s] ) )
+				RETURN
+				    MAXX ( TOPN ( 1, t, [@s], ASC ), REF_AGENCE[agence_nom] )
+				```
+			displayFolder: 8. Agences
+
+		measure 'Couleur Score' = ```
+				VAR s = [Score DQ]
+				RETURN
+				    SWITCH ( TRUE (), ISBLANK ( s ), BLANK (), s >= [Objectif Score], "#1E8E5A", s >= [Seuil Agence], "#E0A100", "#C0392B" )
+				```
+			displayFolder: 9. Mise en forme
+
+		measure 'Couleur Taux Règle' = ```
+				VAR t = [Taux Conformité]
+				VAR s = [Seuil Règle]
+				RETURN
+				    SWITCH ( TRUE (), ISBLANK ( t ) || ISBLANK ( s ), BLANK (), t >= s, "#1E8E5A", t >= s - 0.02, "#E0A100", "#C0392B" )
+				```
+			displayFolder: 9. Mise en forme
+
+		measure 'Couleur Évolution' = ```
+				VAR e = [Évolution Score (pts)]
+				RETURN
+				    SWITCH ( TRUE (), ISBLANK ( e ), BLANK (), e >= 0, "#1E8E5A", "#C0392B" )
+				```
+			displayFolder: 9. Mise en forme
+
+		measure 'Couleur Niveau Alerte' = ```
+				SWITCH (
+				    SELECTEDVALUE ( DQ_ALERT[niveau] ),
+				    "CRITIQUE", "#C0392B",
+				    "MAJEURE", "#E67E22",
+				    "MINEURE", "#E0A100"
+				)
+				```
+			displayFolder: 9. Mise en forme
+
+		measure 'Statut Règle' = IF ( HASONEVALUE ( DQ_RULE[rule_id] ), IF ( [Taux Conformité] >= [Seuil Règle], "✔ Conforme", "✖ Sous seuil" ) )
+			displayFolder: 9. Mise en forme
+
+		column Valeur
+			dataType: int64
+			isHidden
+			formatString: 0
+			isNameInferred
+			sourceColumn: [Valeur]
+
+		partition _Mesures = calculated
+			mode: import
+			source = ROW ( "Valeur", 0 )

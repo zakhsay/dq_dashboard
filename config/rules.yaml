@@ -1,0 +1,323 @@
+# Référentiel des règles de contrôle qualité (chargé dans la table DQ_RULE).
+# Chaque rule_id doit correspondre à une fonction déclarée avec @rule("...") dans dq_engine/rules/.
+# dimension : Complétude | Validité | Unicité | Cohérence | Conformité
+# domaine   : Identité | Réglementaire | Contacts
+# gravite   : CRITIQUE | HAUTE | MOYENNE | BASSE
+
+# ---------------------------------------------------------------- Identité
+- rule_id: ID_NOM_VIDE
+  nom: Nom non renseigné
+  description: Le nom d'une personne physique est vide.
+  dimension: Complétude
+  domaine: Identité
+  gravite: HAUTE
+  champ: nom
+  population: Personnes physiques
+
+- rule_id: ID_PRENOM_VIDE
+  nom: Prénom non renseigné
+  description: Le prénom d'une personne physique est vide.
+  dimension: Complétude
+  domaine: Identité
+  gravite: HAUTE
+  champ: prenom
+  population: Personnes physiques
+
+- rule_id: ID_RS_VIDE
+  nom: Raison sociale non renseignée
+  description: La raison sociale d'une personne morale est vide.
+  dimension: Complétude
+  domaine: Identité
+  gravite: HAUTE
+  champ: raison_sociale
+  population: Personnes morales
+
+- rule_id: ID_DNAIS_VIDE
+  nom: Date de naissance non renseignée
+  description: La date de naissance d'une personne physique est vide.
+  dimension: Complétude
+  domaine: Identité
+  gravite: HAUTE
+  champ: date_naissance
+  population: Personnes physiques
+
+- rule_id: ID_DNAIS_INVALIDE
+  nom: Date de naissance invalide
+  description: Date de naissance future ou âge supérieur à l'âge maximal paramétré.
+  dimension: Validité
+  domaine: Identité
+  gravite: MOYENNE
+  champ: date_naissance
+  population: Personnes physiques avec date de naissance
+
+- rule_id: ID_NOM_CARACTERES
+  nom: Caractères invalides dans le nom / prénom
+  description: Présence de chiffres ou de caractères spéciaux dans le nom ou le prénom.
+  dimension: Validité
+  domaine: Identité
+  gravite: MOYENNE
+  champ: nom
+  population: Personnes physiques avec nom renseigné
+
+- rule_id: ID_SEXE_CIVILITE
+  nom: Incohérence sexe / civilité
+  description: La civilité (M., Mme, Mlle) ne correspond pas au sexe déclaré.
+  dimension: Cohérence
+  domaine: Identité
+  gravite: BASSE
+  champ: civilite
+  population: Personnes physiques avec sexe et civilité renseignés
+
+- rule_id: ID_DOUBLON_PIECE
+  nom: Doublon sur pièce d'identité
+  description: Plusieurs clients partagent le même type et numéro de pièce d'identité.
+  dimension: Unicité
+  domaine: Identité
+  gravite: CRITIQUE
+  champ: num_piece
+  population: Clients avec pièce renseignée
+
+- rule_id: ID_DOUBLON_PROBABLE
+  nom: Doublon probable (identité similaire)
+  description: Même date de naissance et nom/prénom similaires (rapprochement flou) avec une pièce différente ou absente.
+  dimension: Unicité
+  domaine: Identité
+  gravite: HAUTE
+  champ: nom
+  population: Personnes physiques avec nom, prénom et date de naissance
+
+# ----------------------------------------------------------- Réglementaire
+- rule_id: KYC_PIECE_VIDE
+  nom: Pièce d'identité non renseignée
+  description: Type ou numéro de pièce d'identité absent.
+  dimension: Complétude
+  domaine: Réglementaire
+  gravite: CRITIQUE
+  champ: num_piece
+  population: Tous les clients
+
+- rule_id: KYC_CIN_FORMAT
+  nom: Format CIN invalide
+  description: Le numéro de CIN doit comporter exactement 8 chiffres.
+  dimension: Validité
+  domaine: Réglementaire
+  gravite: HAUTE
+  champ: num_piece
+  population: Clients avec pièce de type CIN
+
+- rule_id: KYC_PASSEPORT_FORMAT
+  nom: Format passeport invalide
+  description: Le numéro de passeport doit comporter 6 à 9 caractères alphanumériques dont au moins un chiffre.
+  dimension: Validité
+  domaine: Réglementaire
+  gravite: MOYENNE
+  champ: num_piece
+  population: Clients avec pièce de type PASSEPORT
+
+- rule_id: KYC_MF_FORMAT
+  nom: Format matricule fiscal invalide
+  description: Le matricule fiscal doit respecter le format 1234567A ou 1234567A/B/C/000.
+  dimension: Validité
+  domaine: Réglementaire
+  gravite: HAUTE
+  champ: num_piece
+  population: Personnes morales avec matricule fiscal
+
+- rule_id: KYC_PIECE_EXPIREE
+  nom: Pièce d'identité expirée
+  description: La date d'expiration du passeport ou de la carte de séjour est dépassée.
+  dimension: Conformité
+  domaine: Réglementaire
+  gravite: CRITIQUE
+  champ: date_expiration_piece
+  population: Clients avec passeport ou carte de séjour datés
+
+- rule_id: KYC_EXPIRATION_VIDE
+  nom: Date d'expiration de pièce absente
+  description: Passeport ou carte de séjour sans date d'expiration.
+  dimension: Complétude
+  domaine: Réglementaire
+  gravite: HAUTE
+  champ: date_expiration_piece
+  population: Clients avec passeport ou carte de séjour
+
+- rule_id: KYC_REVUE_ECHUE
+  nom: Revue KYC échue
+  description: La dernière revue KYC dépasse la périodicité autorisée pour le niveau de risque (12/24/36 mois).
+  dimension: Conformité
+  domaine: Réglementaire
+  gravite: HAUTE
+  champ: date_dernier_kyc
+  population: Tous les clients
+
+- rule_id: KYC_RISQUE_VIDE
+  nom: Niveau de risque non renseigné
+  description: Le niveau de risque LAB-FT est vide ou hors référentiel (FAIBLE, MOYEN, ELEVE).
+  dimension: Complétude
+  domaine: Réglementaire
+  gravite: HAUTE
+  champ: niveau_risque
+  population: Tous les clients
+
+- rule_id: KYC_PEP_RISQUE
+  nom: PEP sans risque élevé
+  description: Une personne politiquement exposée doit être classée en risque ELEVE.
+  dimension: Conformité
+  domaine: Réglementaire
+  gravite: CRITIQUE
+  champ: niveau_risque
+  population: Personnes physiques PEP
+
+- rule_id: KYC_FATCA_VIDE
+  nom: Statut FATCA non renseigné
+  description: Le statut FATCA est absent.
+  dimension: Complétude
+  domaine: Réglementaire
+  gravite: MOYENNE
+  champ: fatca_statut
+  population: Tous les clients
+
+- rule_id: KYC_FATCA_INDICE_US
+  nom: Indice US non documenté
+  description: Nationalité, résidence ou téléphone américain sans statut FATCA US_PERSON.
+  dimension: Cohérence
+  domaine: Réglementaire
+  gravite: HAUTE
+  champ: fatca_statut
+  population: Clients présentant un indice US
+
+- rule_id: KYC_PROFESSION_VIDE
+  nom: Profession non renseignée
+  description: La profession d'une personne physique est vide.
+  dimension: Complétude
+  domaine: Réglementaire
+  gravite: MOYENNE
+  champ: profession
+  population: Personnes physiques
+
+- rule_id: KYC_NAT_RES_VIDE
+  nom: Nationalité ou pays de résidence absent
+  description: La nationalité ou le pays de résidence n'est pas renseigné.
+  dimension: Complétude
+  domaine: Réglementaire
+  gravite: HAUTE
+  champ: nationalite
+  population: Tous les clients
+
+- rule_id: KYC_NAT_DOC
+  nom: Incohérence nationalité / pièce
+  description: Un Tunisien résident doit présenter une CIN ; un étranger ne peut pas présenter une CIN.
+  dimension: Cohérence
+  domaine: Réglementaire
+  gravite: HAUTE
+  champ: type_piece
+  population: Personnes physiques avec nationalité et pièce renseignées
+
+- rule_id: KYC_RES_DOC
+  nom: Étranger résident sans carte de séjour
+  description: Un étranger résidant en Tunisie doit présenter une carte de séjour.
+  dimension: Cohérence
+  domaine: Réglementaire
+  gravite: HAUTE
+  champ: type_piece
+  population: Personnes physiques étrangères résidant en Tunisie
+
+- rule_id: KYC_RES_STATUT
+  nom: Incohérence pays / statut de résidence
+  description: Le statut RESIDENT doit correspondre à un pays de résidence TN (et inversement).
+  dimension: Cohérence
+  domaine: Réglementaire
+  gravite: MOYENNE
+  champ: statut_residence
+  population: Clients avec pays et statut de résidence renseignés
+
+# ---------------------------------------------------------------- Contacts
+- rule_id: CTC_TEL_VIDE
+  nom: Téléphone non renseigné
+  description: Aucun numéro de téléphone.
+  dimension: Complétude
+  domaine: Contacts
+  gravite: MOYENNE
+  champ: telephone
+  population: Tous les clients
+
+- rule_id: CTC_TEL_FORMAT
+  nom: Format téléphone invalide
+  description: Le numéro ne respecte ni le format tunisien (+216 suivi de 8 chiffres) ni le format international E.164.
+  dimension: Validité
+  domaine: Contacts
+  gravite: MOYENNE
+  champ: telephone
+  population: Clients avec téléphone
+
+- rule_id: CTC_TEL_FICTIF
+  nom: Téléphone fictif
+  description: Numéro factice (chiffres identiques, suites 12345678...).
+  dimension: Validité
+  domaine: Contacts
+  gravite: MOYENNE
+  champ: telephone
+  population: Clients avec téléphone
+
+- rule_id: CTC_TEL_PARTAGE
+  nom: Téléphone partagé par plusieurs clients
+  description: Un même numéro est rattaché à un nombre de clients supérieur au seuil paramétré.
+  dimension: Unicité
+  domaine: Contacts
+  gravite: MOYENNE
+  champ: telephone
+  population: Clients avec téléphone valide
+
+- rule_id: CTC_EMAIL_VIDE
+  nom: Email non renseigné
+  description: Aucune adresse email.
+  dimension: Complétude
+  domaine: Contacts
+  gravite: BASSE
+  champ: email
+  population: Tous les clients
+
+- rule_id: CTC_EMAIL_FORMAT
+  nom: Format email invalide
+  description: L'adresse email ne respecte pas le format local@domaine.ext.
+  dimension: Validité
+  domaine: Contacts
+  gravite: MOYENNE
+  champ: email
+  population: Clients avec email
+
+- rule_id: CTC_EMAIL_JETABLE
+  nom: Email jetable
+  description: L'adresse email utilise un domaine d'adresses jetables.
+  dimension: Validité
+  domaine: Contacts
+  gravite: BASSE
+  champ: email
+  population: Clients avec email valide
+
+- rule_id: CTC_ADRESSE_VIDE
+  nom: Adresse non renseignée
+  description: L'adresse postale est vide.
+  dimension: Complétude
+  domaine: Contacts
+  gravite: HAUTE
+  champ: adresse
+  population: Tous les clients
+
+- rule_id: CTC_VILLE_VIDE
+  nom: Ville non renseignée
+  description: La ville est vide.
+  dimension: Complétude
+  domaine: Contacts
+  gravite: MOYENNE
+  champ: ville
+  population: Tous les clients
+
+- rule_id: CTC_CP_FORMAT
+  nom: Code postal invalide
+  description: Pour un résident en Tunisie, le code postal doit comporter 4 chiffres.
+  dimension: Validité
+  domaine: Contacts
+  gravite: BASSE
+  champ: code_postal
+  population: Clients résidant en Tunisie
