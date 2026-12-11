@@ -15,3 +15,11 @@ powerbi/data/
 
 # Fichiers temporaires Office
 ~$*
+
+# Secrets et données locales du module IA-6
+.env
+assistant_py/qdrant_local/
+eval/reponses_*.jsonl
+
+# Réglages personnels de l éditeur
+.vscode/

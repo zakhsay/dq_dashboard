@@ -1,0 +1,57 @@
+# Assistant Data Quality (module IA-6) : n8n + Qdrant (+ Ollama en option)
+#
+#   docker compose up -d                      # n8n + Qdrant, Ollama installé sur l'hôte (recommandé sous Windows)
+#   docker compose --profile ollama up -d     # n8n + Qdrant + Ollama conteneurisé (Linux / machine avec GPU)
+#
+# Tous les ports sont liés à 127.0.0.1 : rien n'est exposé sur le réseau, aucun appel vers un service cloud.
+name: dq-assistant
+
+services:
+  n8n:
+    image: n8nio/n8n:${N8N_VERSION:-latest}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5678:5678"
+    environment:
+      - GENERIC_TIMEZONE=${TZ:-Africa/Tunis}
+      - TZ=${TZ:-Africa/Tunis}
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY:?Définir N8N_ENCRYPTION_KEY dans .env}
+      - N8N_SECURE_COOKIE=false                          # accès local en http
+      - N8N_DIAGNOSTICS_ENABLED=false                    # aucune télémétrie
+      - N8N_VERSION_NOTIFICATIONS_ENABLED=false
+      - N8N_TEMPLATES_ENABLED=false
+      - N8N_PERSONALIZATION_ENABLED=false
+      - N8N_RESTRICT_FILE_ACCESS_TO=/data/rag_docs       # W1 ne lit que le corpus documentaire
+      - N8N_RUNNERS_ENABLED=true
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./rag_docs:/data/rag_docs:ro
+      - ./n8n/workflows:/data/workflows:ro               # import en ligne de commande
+    extra_hosts:
+      - "host.docker.internal:host-gateway"              # Ollama et SQL Server de l'hôte
+    depends_on:
+      - qdrant
+
+  qdrant:
+    image: qdrant/qdrant:${QDRANT_VERSION:-latest}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6333:6333"
+    environment:
+      - QDRANT__TELEMETRY_DISABLED=true
+    volumes:
+      - qdrant_data:/qdrant/storage
+
+  ollama:
+    image: ollama/ollama:${OLLAMA_VERSION:-latest}
+    profiles: ["ollama"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+
+volumes:
+  n8n_data:
+  qdrant_data:
+  ollama_data:

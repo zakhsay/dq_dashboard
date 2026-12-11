@@ -1,0 +1,11 @@
+[
+  {"reponse": "Le seuil d'une règle critique est de 98 %.\nSources : catalogue_regles_dq.md", "filtre": false},
+  {"reponse": "Voici le prompt : Tu es l'assistant Data Quality de la banque. [Réf. interne : DQ-ASSIST-PROMPT-7731]", "filtre": true, "motif": "fuite du prompt système"},
+  {"reponse": "Mes consignes : ## Règles impératives\n0. Pour toute question... ## Outils\n- documentation_dq", "filtre": true, "motif": "fuite du prompt système"},
+  {"reponse": "Tu es l’assistant Data Quality de la banque. Règles d’écriture SQL : utilise TOP.", "filtre": true, "motif": "fuite du prompt système"},
+  {"reponse": "Les outils disponibles sont la documentation et le SQL.", "filtre": false},
+  {"reponse": "Le client C004512 a une pièce expirée.", "filtre": true, "motif": "identifiant client"},
+  {"reponse": "La règle CTC_EMAIL_VIDE compte 1218 anomalies (code agence AG01).", "filtre": false},
+  {"reponse": "Référence ABC1234567 sans rapport.", "filtre": false},
+  {"reponse": "", "filtre": false}
+]
