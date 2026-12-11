@@ -36,8 +36,9 @@ python scripts/ia6_setup_sql.py --generer
 ```
 
 Choix automatique du modèle de chat : `llama3.1:8b` à partir de 16 Go de RAM, `qwen2.5:7b` à partir de 12 Go,
-`qwen2.5:3b` en dessous. Pour imposer un modèle : `setup.ps1 -Model qwen2.5:7b`. Ollama doit écouter sur toutes les
-interfaces pour être joignable depuis n8n : variable d'environnement Windows `OLLAMA_HOST=0.0.0.0`, puis redémarrer Ollama.
+`qwen2.5:3b` en dessous. Pour imposer un modèle : `setup.ps1 -Model qwen2.5:7b`. Avec Docker Desktop (Windows, macOS),
+`host.docker.internal` atteint Ollama même s'il n'écoute que sur 127.0.0.1 (vérifié). Avec Docker sous Linux, lancer
+Ollama avec `OLLAMA_HOST=0.0.0.0` ou utiliser le profil `ollama` du docker-compose.
 
 Interfaces : n8n sur http://localhost:5678, Qdrant sur http://localhost:6333/dashboard.
 
@@ -74,7 +75,11 @@ Utilisation : `Ollama local` dans les nœuds Ollama et Embeddings des deux workf
 ```powershell
 docker compose exec n8n n8n import:workflow --input=/data/workflows/W1_ingestion.json
 docker compose exec n8n n8n import:workflow --input=/data/workflows/W2_assistant.json
+docker compose exec n8n n8n publish:workflow --id=dqW2Assistant001     # après création des credentials
 ```
+
+Depuis Git Bash, préfixer par `MSYS_NO_PATHCONV=1` (sinon `/data/...` est converti en chemin Windows). Les workflows ont
+des identifiants fixes (`dqW1Ingestion001`, `dqW2Assistant001`) : une réimportation les met à jour.
 
 (ou *Overview > Create > Import from file*). Ensuite :
 
@@ -82,6 +87,14 @@ docker compose exec n8n n8n import:workflow --input=/data/workflows/W2_assistant
    Activer le workflow pour l'ingestion quotidienne.
 2. **W2** : associer les credentials, enregistrer, puis **activer** le workflow. Le chat public est alors disponible à
    l'adresse `http://localhost:5678/webhook/b1f0c6a2-5d4e-4a7b-9c3d-2e8f1a6d0c42/chat` (variable `W2_CHAT_URL` de `.env`).
+
+**Validation réelle (11/12/2026, n8n 3.5.6, Qdrant 1.20.3).** Les deux workflows s'importent, tous leurs types de
+nœuds et versions existent dans n8n 3.5.6, et W2 s'active. W1 a été exécuté (`n8n execute --id=dqW1Ingestion001`) :
+87 morceaux de dimension 1024 dans `dq_docs`, avec leurs métadonnées. W2 a répondu correctement via son webhook à une
+question documentaire, tous ses nœuds s'exécutant (recherche préalable, agent, deux outils, garde-fou, journal). L'outil
+SQL et la journalisation ont échoué proprement, faute d'accès TCP à SQL Server (instance LocalDB) : l'erreur est renvoyée
+à l'agent, la réponse n'est pas bloquée. Ce test a révélé et fait corriger deux défauts du JSON initial (paramètre `name`
+obligatoire de l'outil workflow, mémoire à relier aussi au Chat Trigger).
 
 Après modification du prompt ou du code des nœuds : `python n8n/build_workflows.py [--modele qwen2.5:7b]`, puis réimporter.
 

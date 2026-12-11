@@ -216,7 +216,11 @@ LLM seul, une énumération d'hypothèses dont l'une contenait le mot-clé atten
 - **Équivalence n8n / Python.** Les chiffres proviennent de la version Python. Le workflow W2 en reprend le prompt, les
   outils et le code des nœuds (validateur SQL, garde-fou de sortie, testés à l'identique dans les deux langages), mais
   l'agent n8n ne dispose pas du rattrapage des appels d'outils écrits en texte ; ses résultats avec un modèle 3B
-  pourraient être inférieurs.
+  pourraient être inférieurs. Les workflows ont néanmoins été validés dans n8n 3.5.6 : W1 a produit les mêmes 87 morceaux
+  que la version Python, et W2 a répondu correctement à une question documentaire en exécutant l'ensemble de ses
+  nœuds ; seuls l'outil SQL et la journalisation ont échoué, faute d'accès TCP à la base. Ce test a révélé deux
+  défauts du JSON initial, corrigés depuis (paramètre obligatoire de l'outil workflow, mémoire à relier au
+  déclencheur de chat).
 - **Corpus.** Le corpus a été rédigé pour le stage ; dans un déploiement réel, il devrait être alimenté par les
   procédures officielles de la banque et maintenu par leurs propriétaires.
 - **Accès réseau à SQL Server.** n8n s'exécutant dans un conteneur, la base doit être accessible en TCP, ce que

@@ -53,8 +53,9 @@ def lien(cible, type_="main", index=0):
     return {"node": cible, "type": type_, "index": index}
 
 
-def workflow(nom, noeuds, connexions, tags):
-    return {"name": nom, "nodes": noeuds, "connections": connexions, "active": False, "pinData": {},
+def workflow(nom, noeuds, connexions, tags, id_):
+    # identifiant fixe (16 caractères) : une réimportation met à jour le workflow au lieu d'en créer une copie
+    return {"id": id_, "name": nom, "nodes": noeuds, "connections": connexions, "active": False, "pinData": {},
             "settings": {"executionOrder": "v1", "saveManualExecutions": True, "callerPolicy": "workflowsFromSameOwner"},
             "meta": {"templateCredsSetupCompleted": False},
             "tags": [{"name": t} for t in tags]}
@@ -111,7 +112,7 @@ def w1():
         "Chargeur de documents": {"ai_document": [[lien("Qdrant — insertion", "ai_document")]]},
         "Découpage récursif (~500 tokens)": {"ai_textSplitter": [[lien("Chargeur de documents", "ai_textSplitter")]]},
     }
-    return workflow("W1 — Ingestion documentaire (RAG Data Quality)", noeuds, connexions, ["IA-6", "RAG"])
+    return workflow("W1 — Ingestion documentaire (RAG Data Quality)", noeuds, connexions, ["IA-6", "RAG"], "dqW1Ingestion001")
 
 
 # --------------------------------------------------------------------------------------------- W2 : assistant
@@ -218,7 +219,8 @@ def w2(modele: str):
                "qdrantCollection": collection(), "topK": 4, "options": {}}, credentials=CRED_QDRANT),
         embeddings(wf, [620, 520]),
         noeud(wf, "requete_kpi_sql", "@n8n/n8n-nodes-langchain.toolWorkflow", 2, [800, 320],
-              {"description": "Exécute une requête T-SQL SELECT (SQL Server, TOP au lieu de LIMIT) sur les vues "
+              {"name": "requete_kpi_sql",
+               "description": "Exécute une requête T-SQL SELECT (SQL Server, TOP au lieu de LIMIT) sur les vues "
                               "V_DQ_KPI_AGENCE et V_DQ_REGLES uniquement, et renvoie les lignes en JSON. À utiliser "
                               "pour toute question chiffrée : taux de conformité, anomalies, scores, classements.",
                "workflowId": {"__rl": True, "value": "={{ $workflow.id }}", "mode": "id"},
@@ -273,7 +275,8 @@ def w2(modele: str):
         "Préparer le journal": {"main": [[lien("Journaliser (DQ_LLM_LOG)")]]},
         "Journaliser (DQ_LLM_LOG)": {"main": [[lien("Réponse")]]},
         f"Ollama ({modele})": {"ai_languageModel": [[lien("Agent Data Quality", "ai_languageModel")]]},
-        "Mémoire (5 messages)": {"ai_memory": [[lien("Agent Data Quality", "ai_memory")]]},
+        # la même mémoire alimente l'agent et l'historique affiché par le chat (loadPreviousSession = memory)
+        "Mémoire (5 messages)": {"ai_memory": [[lien("Agent Data Quality", "ai_memory"), lien("Chat", "ai_memory")]]},
         "documentation_dq": {"ai_tool": [[lien("Agent Data Quality", "ai_tool")]]},
         "Embeddings Ollama (bge-m3)": {"ai_embedding": [[lien("documentation_dq", "ai_embedding")]]},
         "requete_kpi_sql": {"ai_tool": [[lien("Agent Data Quality", "ai_tool")]]},
@@ -282,7 +285,8 @@ def w2(modele: str):
         "Requête autorisée ?": {"main": [[lien("Exécuter sur les vues")], [lien("Refus")]]},
         "Exécuter sur les vues": {"main": [[lien("Formater le résultat")]]},
     }
-    return workflow("W2 — Assistant Data Quality (LLM local + RAG)", noeuds, connexions, ["IA-6", "RAG", "Agent"])
+    return workflow("W2 — Assistant Data Quality (LLM local + RAG)", noeuds, connexions, ["IA-6", "RAG", "Agent"],
+                    "dqW2Assistant001")
 
 
 def main():

@@ -1,4 +1,5 @@
 {
+  "id": "dqW2Assistant001",
   "name": "W2 — Assistant Data Quality (LLM local + RAG)",
   "nodes": [
     {
@@ -219,6 +220,7 @@
     },
     {
       "parameters": {
+        "name": "requete_kpi_sql",
         "description": "Exécute une requête T-SQL SELECT (SQL Server, TOP au lieu de LIMIT) sur les vues V_DQ_KPI_AGENCE et V_DQ_REGLES uniquement, et renvoie les lignes en JSON. À utiliser pour toute question chiffrée : taux de conformité, anomalies, scores, classements.",
         "workflowId": {
           "__rl": true,
@@ -545,6 +547,11 @@
         [
           {
             "node": "Agent Data Quality",
+            "type": "ai_memory",
+            "index": 0
+          },
+          {
+            "node": "Chat",
             "type": "ai_memory",
             "index": 0
           }
